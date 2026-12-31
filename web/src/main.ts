@@ -13,15 +13,23 @@ import { initSearchBox } from './searchbox';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-async function loadBoundary(): Promise<AreaGeometry | null> {
+/** Datenstand vom Server. «missing»: noch keine Kartendaten (Datenaufbau beim ersten Start). */
+interface DataInfo {
+  missing: boolean;
+  boundary: AreaGeometry | null;
+}
+
+async function loadDataInfo(): Promise<DataInfo> {
   try {
     const res = await fetch(DATA_INFO_URL, { cache: 'no-cache' });
-    if (!res.ok) return null;
+    if (res.status === 404) return { missing: true, boundary: null };
+    if (!res.ok) return { missing: false, boundary: null };
     const info = (await res.json()) as { boundary?: AreaGeometry };
     const b = info.boundary;
-    return b && (b.type === 'Polygon' || b.type === 'MultiPolygon') ? b : null;
+    const ok = b && (b.type === 'Polygon' || b.type === 'MultiPolygon');
+    return { missing: false, boundary: ok ? b : null };
   } catch {
-    return null;
+    return { missing: false, boundary: null };
   }
 }
 
@@ -43,7 +51,9 @@ async function main(): Promise<void> {
     $('mock-note').hidden = false;
   }
   const client = new IsochroneClient(transport);
-  const boundaryPromise = loadBoundary();
+  let dataInfo = loadDataInfo();
+  let dataPoll: number | undefined;
+  let retry: number | undefined;
 
   let state: AppState = parseHash(location.hash);
   let ctrl: AbortController | undefined;
@@ -98,6 +108,13 @@ async function main(): Promise<void> {
     if (visible.length && errors.length === visible.length && errors.every((e) => e.err === errors[0].err)) {
       rows.hideMessages(true);
       showStatus(globalMessage(errors[0].err), 'error');
+      // Dienst gerade nicht erreichbar (z. B. Valhalla startet): in 20 s von selbst nochmals
+      if (errors[0].err === 'service-down' && retry === undefined) {
+        retry = window.setTimeout(() => {
+          retry = undefined;
+          void update();
+        }, 20_000);
+      }
       return;
     }
     rows.hideMessages(false);
@@ -139,9 +156,33 @@ async function main(): Promise<void> {
     ctrl?.abort();
     const c = (ctrl = new AbortController());
     const { start, minutes, reverse } = state;
-    const boundary = await boundaryPromise;
+    const info = await dataInfo;
+    const boundary = info.boundary;
     await view.ready;
     if (c.signal.aborted) return;
+
+    // Noch keine Kartendaten: Hinweis zeigen und alle 30 s nachsehen, dann von selbst weiter.
+    if (info.missing) {
+      for (const mode of MODES) {
+        view.setArea(mode.id, null);
+        if (!state.visible[mode.id]) {
+          outcomes.delete(mode.id);
+          rows.set(mode.id, { kind: 'hidden' });
+        } else {
+          outcomes.set(mode.id, { kind: 'error', err: 'no-data' });
+          rows.set(mode.id, { kind: 'error', message: modeMessage('no-data', mode) });
+        }
+      }
+      refreshStatus();
+      if (dataPoll === undefined) {
+        dataPoll = window.setTimeout(() => {
+          dataPoll = undefined;
+          dataInfo = loadDataInfo();
+          void update();
+        }, 30_000);
+      }
+      return;
+    }
 
     for (const mode of MODES) {
       if (!state.visible[mode.id]) {

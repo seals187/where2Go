@@ -3,9 +3,12 @@
 # Die Images kommen fertig gebaut von GitHub (ghcr.io), immer «latest»
 # (feste Version möglich mit W2G_VERSION in der .env).
 #
-#   Images laden:             docker compose --profile build pull
-#   Einmalig Daten aufbauen:  docker compose --profile build run --rm builder
-#   Starten:                  docker compose up -d
+#   Images laden:   docker compose pull
+#   Starten:        docker compose up -d
+#                   Beim ersten Start baut «builder» im Hintergrund die Kartendaten (10–20 Min.,
+#                   Fortschritt: docker compose logs -f builder). Valhalla wartet darauf und
+#                   startet von selbst. Sind Daten da, beendet sich «builder» sofort.
+#   Daten erneuern: ./scripts/update-data.sh
 name: where2go
 
 services:
@@ -46,10 +49,12 @@ services:
       retries: 3
 
   # Datenaufbau: lädt OSM- und Höhendaten, baut Kacheln, schaltet erst nach Erfolg um.
+  # Läuft bei jedem «up» kurz mit: baut nur, wenn noch keine Daten da sind.
   builder:
-    profiles: ["build"]
     image: ghcr.io/seals187/where2go-valhalla:${W2G_VERSION:-latest}
     entrypoint: ["/usr/local/bin/w2g-build-data"]
+    command: ["--if-missing"]
+    restart: "no"
     volumes:
       - w2g-data:/data
     environment:

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 
 echo "== where2Go Datenupdate $(date -Iseconds) =="
 
-if ! docker compose --profile build run --rm builder; then
+if ! docker compose run --rm builder --always; then
   echo "Update fehlgeschlagen. Die bisherigen Daten bleiben aktiv." >&2
   exit 1
 fi

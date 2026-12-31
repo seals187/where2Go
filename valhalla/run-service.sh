@@ -2,12 +2,16 @@
 # Startet Valhalla mit dem aktuell gültigen Kachelset.
 set -euo pipefail
 CONFIG=/data/current/valhalla.json
+# Beim ersten Start baut der Container «builder» die Daten im Hintergrund: so lange warten.
 if [[ ! -f "$CONFIG" ]]; then
-  echo "where2Go: Keine Kartendaten gefunden (${CONFIG})." >&2
-  echo "Bitte zuerst einmalig den Datenaufbau starten:" >&2
-  echo "  docker compose --profile build run --rm builder" >&2
-  sleep 30
-  exit 1
+  echo "where2Go: Noch keine Kartendaten. Warte auf den Datenaufbau (docker compose logs -f builder) …" >&2
+  waited=0
+  until [[ -f "$CONFIG" ]]; do
+    sleep 15
+    waited=$((waited + 15))
+    (( waited % 300 == 0 )) && echo "where2Go: warte seit $((waited / 60)) Min. auf die Kartendaten …" >&2
+  done
+  echo "where2Go: Kartendaten sind da, Valhalla startet." >&2
 fi
 # Anzahl Worker: jeder behält nach grossen Abfragen einige hundert MB RAM.
 # 4 reicht für die drei Verkehrsmittel parallel; weitere Abfragen warten kurz (keine Ablehnung).

@@ -89,11 +89,12 @@ describe('Fehlerfälle', () => {
   });
 
   it('Meldungen sind verständlich und auf Deutsch (ss statt ß)', () => {
-    for (const k of ['outside-data', 'no-road', 'no-result', 'service-down', 'invalid', 'unknown'] as const) {
+    for (const k of ['outside-data', 'no-road', 'no-result', 'service-down', 'no-data', 'invalid', 'unknown'] as const) {
       expect(globalMessage(k)).not.toMatch(/ß/);
       expect(modeMessage(k, walk)).toMatch(/^Zu Fuss: /);
     }
     expect(globalMessage('no-road')).toMatch(/See/);
     expect(globalMessage('outside-data')).toMatch(/ausserhalb/);
+    expect(globalMessage('no-data')).toMatch(/aufgebaut/);
   });
 });

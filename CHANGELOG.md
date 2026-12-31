@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.0.4 – 31.12.2026
+
+- Kartendaten werden beim ersten `docker compose up -d` automatisch aufgebaut
+  (Container `builder` im Hintergrund; sind Daten da, beendet er sich sofort)
+- Valhalla wartet auf die Daten und startet danach von selbst
+- Die Seite zeigt «Die Kartendaten werden gerade aufgebaut» und lädt die Flächen danach
+  ohne Neuladen; ist Valhalla kurz nicht erreichbar, neuer Versuch nach 20 Sekunden
+- Datenupdate: `docker compose run --rm builder --always` (bzw. `scripts/update-data.sh`)
+
 ## 0.0.3 – 31.12.2026
 
 - `docker-compose.yml` nimmt immer die neusten Images (`latest`);

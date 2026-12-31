@@ -9,7 +9,18 @@
 # 6. Erst nach Erfolg umschalten: /data/current -> neuer Build
 #
 # Schlägt ein Schritt fehl, bleibt /data/current unverändert und die alte Version läuft weiter.
+#
+# Aufruf: w2g-build-data [--if-missing | --always]
+#   --if-missing  nur bauen, wenn noch keine Daten aktiv sind (automatisch bei «docker compose up»)
+#   --always      immer neu bauen (Standard; Datenupdate)
 set -Eeuo pipefail
+
+MODE=always
+case "${1:-}" in
+  --if-missing) MODE=if-missing ;;
+  ""|--always) ;;
+  *) echo "Unbekannte Option: $1 (erlaubt: --if-missing, --always)" >&2; exit 2 ;;
+esac
 
 DATA=${W2G_DATA_DIR:-/data}
 OSM_URL=${W2G_OSM_URL:-https://planet.osm.ch/switzerland-padded.osm.pbf}
@@ -34,6 +45,15 @@ HIGH_LAT=47.00232 HIGH_LON=7.82624
 
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 fail() { echo; echo "FEHLER: $*" >&2; exit 1; }
+
+if [[ $MODE == if-missing ]]; then
+  if [[ -f "$DATA/current/valhalla.json" ]]; then
+    log "Kartendaten vorhanden ($(readlink "$DATA/current")), kein Aufbau nötig."
+    exit 0
+  fi
+  log "Erster Start: noch keine Kartendaten. Datenaufbau beginnt (ca. 10–20 Minuten) …"
+fi
+
 SUCCESS=0
 on_exit() {
   local code=$?

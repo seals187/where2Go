@@ -6,6 +6,7 @@ export type ErrorKind =
   | 'no-road' // kein Weg in der Nähe (z. B. im See)
   | 'no-result' // Valhalla liefert keine Fläche
   | 'service-down' // Valhalla/Server nicht erreichbar
+  | 'no-data' // Kartendaten fehlen noch (Datenaufbau beim ersten Start läuft)
   | 'invalid' // Eingabe ausserhalb der Grenzen
   | 'unknown';
 
@@ -44,6 +45,8 @@ export function modeMessage(kind: ErrorKind, mode: Mode): string {
       return `${mode.label}: Kein Ergebnis für diesen Startpunkt.`;
     case 'service-down':
       return `${mode.label}: Routing-Dienst nicht erreichbar.`;
+    case 'no-data':
+      return `${mode.label}: Kartendaten werden noch aufgebaut.`;
     case 'invalid':
       return `${mode.label}: Ungültige Anfrage.`;
     case 'outside-data':
@@ -61,7 +64,9 @@ export function globalMessage(kind: ErrorKind): string {
     case 'no-road':
       return 'Im Umkreis von 500 m gibt es keinen passenden Weg – liegt der Startpunkt im See oder im unwegsamen Gelände? Bitte einen anderen Punkt wählen.';
     case 'service-down':
-      return 'Der Routing-Dienst ist nicht erreichbar. Läuft der Valhalla-Container? Bitte später nochmals versuchen.';
+      return 'Der Routing-Dienst ist gerade nicht erreichbar (startet er noch?). Neuer Versuch in 20 Sekunden …';
+    case 'no-data':
+      return 'Die Kartendaten werden gerade aufgebaut (beim ersten Start ca. 10–20 Minuten). Die Flächen erscheinen danach von selbst.';
     case 'no-result':
       return 'Für diesen Startpunkt gibt es kein Ergebnis.';
     case 'invalid':

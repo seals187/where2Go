@@ -33,23 +33,24 @@ git clone https://github.com/seals187/where2Go.git
 cd where2Go
 cp .env.example .env
 
-# Images von GitHub laden (immer die neuste Version, «latest»)
-docker compose --profile build pull
-
-# Einmalig: Kartendaten der ganzen Schweiz und Höhendaten laden, Routing-Kacheln bauen
-docker compose --profile build run --rm builder
-
-# Starten
+# Images von GitHub laden (immer die neuste Version, «latest») und starten
+docker compose pull
 docker compose up -d
 ```
 
 Danach läuft where2Go unter **http://localhost:8080**. Beim ersten Öffnen zeigt die Karte das
 Emmental (Langnau i. E.).
 
-Der Datenaufbau dauert je nach Rechner 7–20 Minuten (siehe [Messwerte](#gemessener-bedarf)).
-Die Daten liegen im Docker-Volume `where2go-data` und überstehen Neustarts und Neubauten der
-Container. Ohne Daten wartet der Valhalla-Container und meldet im Log, dass zuerst der Datenaufbau
-nötig ist.
+**Beim ersten Start baut where2Go die Kartendaten automatisch**: Der Container `builder` lädt
+die Kartendaten der ganzen Schweiz und die Höhendaten und baut die Routing-Kacheln. Das dauert je
+nach Rechner 10–20 Minuten (siehe [Messwerte](#gemessener-bedarf)); Fortschritt mit
+`docker compose logs -f builder`. Die Seite zeigt so lange «Die Kartendaten werden gerade
+aufgebaut», Valhalla wartet und startet danach von selbst, die Flächen erscheinen ohne Neuladen.
+
+Die Daten liegen im Docker-Volume `where2go-data` und überstehen Neustarts, Updates und
+Neubauten der Container. Bei jedem weiteren Start sieht `builder`, dass Daten da sind, und
+beendet sich sofort. Wird der erste Aufbau unterbrochen (z. B. Neustart des Rechners), startet ihn
+der nächste `docker compose up -d` neu (bereits geladene Dateien werden nicht nochmals geladen).
 
 ### Einstellungen (`.env`)
 
@@ -140,7 +141,7 @@ Wöchentlich per cron (Sonntag 04:00):
 ```
 
 Unter Windows (ohne bash):
-`docker compose --profile build run --rm builder` und danach `docker compose restart valhalla`.
+`docker compose run --rm builder --always` und danach `docker compose restart valhalla`.
 
 ## Installation im Proxmox-LXC
 
@@ -172,9 +173,9 @@ Unter Windows (ohne bash):
    git clone https://github.com/seals187/where2Go.git /opt/where2Go
    cd /opt/where2Go
    cp .env.example .env        # bei 4 GB RAM: W2G_BUILD_THREADS=2 setzen
-   docker compose --profile build pull
-   docker compose --profile build run --rm builder
-   docker compose up -d
+   docker compose pull
+   docker compose up -d          # baut beim ersten Mal die Kartendaten (10–20 Min.)
+   docker compose logs -f builder   # Fortschritt ansehen (Ctrl+C beendet nur die Anzeige)
    ```
 
    Die Container starten nach einem Neustart des LXC von selbst (`restart: unless-stopped`).
@@ -184,7 +185,7 @@ Unter Windows (ohne bash):
    ```sh
    cd /opt/where2Go
    git pull                              # neue Skripte und docker-compose.yml
-   docker compose --profile build pull   # neuste Images von GitHub («latest»)
+   docker compose pull                   # neuste Images von GitHub («latest»)
    docker compose up -d
    ```
 
