@@ -11,7 +11,7 @@ Strassennetz, nicht als Kreise. Steigungen sind beim Gehen und Velofahren einger
 - Startpunkt per Ortssuche, Klick in die Karte, Ziehen des Pins oder «Mein Standort»;
   die Adresse des Punktes erscheint im Suchfeld
 - Reisezeit in Schritten à 15 Minuten bis 240 Minuten (per `.env` bis 480), Schnellwahl
-  15 / 30 / 60 / 120 / 240 (/ 480)
+  15 / 30 / 45 / 60 / 120 / 240 (/ 480), Striche am Regler für jede Viertelstunde
 - Farbige Beschriftung «Zu Fuss», «Velo», «Auto» direkt an den Flächen
 - Zu Fuss, Velo und Auto gleichzeitig, einzeln ein- und ausblendbar
 - «Wie weit komme ich?» oder umgekehrt «Wer erreicht mich?»

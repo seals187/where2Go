@@ -32,7 +32,7 @@ export const CONFIG_URL = '/config.json';
 /** Regler in Viertelstunden: 15, 30, 45, 60 … */
 export const TIME_STEP = 15;
 /** Schnellwahl; Werte über der Obergrenze werden ausgeblendet. */
-export const TIME_QUICK = [15, 30, 60, 120, 240, 480] as const;
+export const TIME_QUICK = [15, 30, 45, 60, 120, 240, 480] as const;
 
 /** Grober Rahmen, in dem ein Startpunkt überhaupt angenommen wird (Schweiz mit Rand). */
 export const ACCEPT_BOUNDS = { minLat: 45.5, maxLat: 48.1, minLon: 5.7, maxLon: 10.8 };

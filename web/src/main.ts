@@ -1,6 +1,6 @@
 /** where2Go: verbindet Bedienfeld, Karte, Link und Abfragen. */
 import './styles.css';
-import { CONFIG_URL, DATA_INFO_URL, MODES, type ModeId } from './config';
+import { CONFIG_URL, DATA_INFO_URL, MODES, TIME_MIN, TIME_STEP, type ModeId } from './config';
 import { globalMessage, IsochroneError, modeMessage, type ErrorKind } from './errors';
 import { pointInArea, touchesBoundary, type AreaGeometry } from './geo';
 import { parseHash, serializeHash, type AppState, type LatLon } from './hash';
@@ -59,6 +59,13 @@ async function main(): Promise<void> {
   time.max = String(getTimeMax());
   $('time-max').textContent = `${getTimeMax()} min`;
   for (const b of quick) b.hidden = Number(b.dataset.min) > getTimeMax();
+  // Striche am Regler für jede Viertelstunde
+  const ticks = $('time-ticks');
+  for (let m = TIME_MIN; m <= getTimeMax(); m += TIME_STEP) {
+    const o = document.createElement('option');
+    o.value = String(m);
+    ticks.append(o);
+  }
   const dirOut = $<HTMLInputElement>('dir-out');
   const dirIn = $<HTMLInputElement>('dir-in');
 
