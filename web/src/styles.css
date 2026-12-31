@@ -92,7 +92,7 @@ button { font: inherit; color: inherit; }
 /* Reisezeit */
 .time-val { font-weight: 700; font-size: 1.05rem; }
 #time { width: 100%; margin: 8px 0 2px; accent-color: #1f2328; height: 28px; cursor: pointer; }
-.quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 8px; }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .quick button {
   min-height: 36px; border: 1px solid #b8bfc6; border-radius: 8px; background: var(--bg); cursor: pointer;
 }
