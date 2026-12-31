@@ -6,7 +6,7 @@ import { pointInArea, touchesBoundary, type AreaGeometry } from './geo';
 import { parseHash, serializeHash, type AppState, type LatLon } from './hash';
 import { httpTransport, IsochroneClient, type Transport } from './isochrone';
 import { clampTime } from './limits';
-import { MapView } from './map';
+import { MapView, MSG_NO_WEBGL, showMapError } from './map';
 import { ModeRows } from './panel';
 import { initSearchBox } from './searchbox';
 
@@ -46,7 +46,15 @@ async function main(): Promise<void> {
   const dirOut = $<HTMLInputElement>('dir-out');
   const dirIn = $<HTMLInputElement>('dir-in');
 
-  const view = new MapView($('map'), state.start, (p) => setStart(p));
+  let view: MapView;
+  try {
+    view = new MapView($('map'), state.start, (p) => setStart(p));
+  } catch (e) {
+    // MapLibre wirft hier, wenn der Browser kein WebGL hat.
+    showMapError($('map'), MSG_NO_WEBGL);
+    console.error(e);
+    return;
+  }
   const rows = new ModeRows($<HTMLUListElement>('modes'), (id, visible) => {
     state.visible[id] = visible;
     view.setVisible(id, visible);

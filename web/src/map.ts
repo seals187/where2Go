@@ -17,6 +17,25 @@ import type { LatLon } from './hash';
 
 setWorkerUrl(workerUrl);
 
+/** Gut sichtbare Meldung anstelle einer leeren Karte. */
+export function showMapError(container: HTMLElement, text: string): void {
+  let box = container.querySelector<HTMLElement>('.map-error');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'map-error';
+    box.setAttribute('role', 'alert');
+    container.append(box);
+  }
+  box.textContent = text;
+}
+
+export const MSG_NO_WEBGL =
+  'Die Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. ' +
+  'Bitte Hardwarebeschleunigung bzw. WebGL in den Browser-Einstellungen einschalten oder einen anderen Browser verwenden.';
+const MSG_NO_STYLE =
+  'Die Kartengrundlage von swisstopo lässt sich nicht laden. Besteht eine Internetverbindung? ' +
+  'Ein Werbe- oder Inhaltsblocker kann vectortiles.geo.admin.ch ebenfalls sperren.';
+
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 export class MapView {
@@ -41,6 +60,11 @@ export class MapView {
       pitchWithRotate: false,
     });
     this.map.touchZoomRotate.disableRotation();
+    // Fehler vor dem ersten Laden (Stil nicht erreichbar) sichtbar machen statt leerer Fläche.
+    this.map.on('error', (e) => {
+      if (!this.map.loaded() && !this.map.isStyleLoaded()) showMapError(container, MSG_NO_STYLE);
+      console.error('Karte:', e.error?.message ?? e);
+    });
     this.map.addControl(
       new AttributionControl({
         compact: false,

@@ -150,3 +150,11 @@ button { font: inherit; color: inherit; }
   .quick button, .seg label { min-height: 44px; }
   #search-list { top: auto; bottom: calc(100% + 4px); }
 }
+
+.map-error {
+  position: absolute; inset: auto 16px 50% 16px; z-index: 5;
+  max-width: 420px; margin: 0 auto; padding: 14px 16px;
+  background: #fff; color: #a4161a; border: 1px solid #f1c2c4; border-radius: 12px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); font-size: 15px; line-height: 1.4;
+}
+@media (min-width: 701px) { .map-error { left: 352px; } }
