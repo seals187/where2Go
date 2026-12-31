@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.0.5 – 31.12.2026
+
+- Hinweis am Ende des Datenaufbaus passt zur Situation: beim ersten Start startet Valhalla
+  von selbst (kein «docker compose restart valhalla» nötig); nur beim Aufbau von Hand
+  wird der Neustart erwähnt
+
 ## 0.0.4 – 31.12.2026
 
 - Kartendaten werden beim ersten `docker compose up -d` automatisch aufgebaut

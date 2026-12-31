@@ -215,4 +215,9 @@ SUCCESS=1
 log "Fertig. Aktiv: builds/$STAMP"
 log "Platz: Quelle $(du -sh "$SRC" | cut -f1), Höhe $(du -sh "$ELEV" | cut -f1), Kacheln $(du -sh "$BUILD" | cut -f1), total $(du -sh "$DATA" | cut -f1)"
 echo
-echo "Valhalla neu starten, damit der neue Stand aktiv wird:  docker compose restart valhalla"
+if [[ $MODE == if-missing ]]; then
+  echo "Erster Start: Valhalla wartet bereits auf die Daten und startet jetzt von selbst."
+else
+  echo "Neuer Stand bereit. scripts/update-data.sh startet Valhalla selbst neu;"
+  echo "bei Aufruf von Hand:  docker compose restart valhalla"
+fi
