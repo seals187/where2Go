@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.0.7 – 31.12.2026
+
+- Version klein neben dem Titel im Bedienfeld (z. B. «v0.0.7»), auch eingeklappt sichtbar
+
 ## 0.0.6 – 31.12.2026
 
 - Handy: Bedienfeld lässt sich ganz einklappen (Pfeil oben rechts), die Karte bekommt fast den

@@ -299,6 +299,11 @@ async function main(): Promise<void> {
     );
   });
 
+  // Version klein neben dem Titel
+  const versionEl = $('app-version');
+  versionEl.textContent = `v${__APP_VERSION__}`;
+  versionEl.title = `where2Go Version ${__APP_VERSION__}`;
+
   // --- Handy: Bedienfeld einklappen, damit die Karte fast den ganzen Bildschirm hat ---
   const panel = $('panel');
   const panelToggle = $<HTMLButtonElement>('panel-toggle');
