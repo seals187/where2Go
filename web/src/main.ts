@@ -7,6 +7,7 @@ import { parseHash, serializeHash, type AppState, type LatLon } from './hash';
 import { httpTransport, IsochroneClient, type Transport } from './isochrone';
 import { clampTime } from './limits';
 import { MapView, MSG_NO_WEBGL, showMapError } from './map';
+import { describePoint, formatCoords } from './reverse';
 import { ModeRows } from './panel';
 import { initSearchBox } from './searchbox';
 
@@ -156,9 +157,28 @@ async function main(): Promise<void> {
     refreshStatus();
   };
 
-  const setStart = (p: LatLon, zoom?: number) => {
+  // Adresse des Startpunkts im Suchfeld anzeigen (ausser er kommt aus der Suche selbst).
+  const searchInput = $<HTMLInputElement>('search');
+  let addrCtrl: AbortController | undefined;
+  // Beim Hineinklicken die angezeigte Adresse markieren, damit man direkt neu suchen kann.
+  searchInput.addEventListener('focus', () => searchInput.select());
+  const showAddress = (p: LatLon) => {
+    addrCtrl?.abort();
+    const c = (addrCtrl = new AbortController());
+    searchInput.value = formatCoords(p);
+    describePoint(p, c.signal)
+      .then((text) => {
+        if (!c.signal.aborted && document.activeElement !== searchInput) searchInput.value = text;
+      })
+      .catch(() => {});
+  };
+
+  /** label: Text aus der Ortssuche; ohne label wird die Adresse nachgeschlagen. */
+  const setStart = (p: LatLon, zoom?: number, label?: string) => {
     state.start = { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5 };
     view.setStart(state.start, zoom);
+    if (label === undefined) showAddress(state.start);
+    else addrCtrl?.abort();
     void update();
   };
 
@@ -185,7 +205,7 @@ async function main(): Promise<void> {
   }
 
   initSearchBox($<HTMLInputElement>('search'), $<HTMLUListElement>('search-list'), (hit) =>
-    setStart({ lat: hit.lat, lon: hit.lon }, hit.zoom),
+    setStart({ lat: hit.lat, lon: hit.lon }, hit.zoom, hit.label),
   );
 
   $('locate').addEventListener('click', () => {
@@ -227,9 +247,11 @@ async function main(): Promise<void> {
     state = parseHash(location.hash);
     syncControls();
     view.setStart(state.start, 11);
+    showAddress(state.start);
     void update();
   });
 
+  showAddress(state.start);
   syncControls();
   void update();
 }

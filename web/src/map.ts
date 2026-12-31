@@ -30,8 +30,8 @@ export function showMapError(container: HTMLElement, text: string): void {
 }
 
 export const MSG_NO_WEBGL =
-  'Die Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL bereit. ' +
-  'Bitte Hardwarebeschleunigung bzw. WebGL in den Browser-Einstellungen einschalten oder einen anderen Browser verwenden.';
+  'Die Karte kann nicht angezeigt werden: Der Browser stellt kein WebGL2 bereit. ' +
+  'Bitte Hardwarebeschleunigung bzw. WebGL2 in den Browser-Einstellungen einschalten oder einen anderen Browser verwenden.';
 const MSG_NO_STYLE =
   'Die Kartengrundlage von swisstopo lässt sich nicht laden. Besteht eine Internetverbindung? ' +
   'Ein Werbe- oder Inhaltsblocker kann vectortiles.geo.admin.ch ebenfalls sperren.';
