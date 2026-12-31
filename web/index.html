@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="where2Go – wie weit komme ich zu Fuss, mit dem Velo und mit dem Auto?" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>where2Go</title>
+  </head>
+  <body>
+    <aside id="panel" aria-label="Bedienfeld">
+      <header class="panel-head">
+        <h1>where2Go</h1>
+        <button id="share" type="button" class="link-btn" aria-describedby="share-status">Link kopieren</button>
+        <span id="share-status" class="sr-only" aria-live="polite"></span>
+      </header>
+
+      <div class="field">
+        <label for="search" class="lbl">Startpunkt</label>
+        <div class="search-row">
+          <div class="combo">
+            <svg class="combo-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+            <input id="search" type="search" autocomplete="off" spellcheck="false"
+                   placeholder="Ort oder Adresse suchen"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" />
+            <ul id="search-list" role="listbox" aria-label="Suchergebnisse" hidden></ul>
+          </div>
+          <button id="locate" type="button" class="icon-btn" title="Mein Standort">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            <span class="sr-only">Mein Standort</span>
+          </button>
+        </div>
+      </div>
+
+      <fieldset class="seg" aria-label="Richtung">
+        <input type="radio" name="dir" id="dir-out" value="out" checked />
+        <label for="dir-out">Wie weit komme ich?</label>
+        <input type="radio" name="dir" id="dir-in" value="in" />
+        <label for="dir-in">Wer erreicht mich?</label>
+      </fieldset>
+
+      <div class="field">
+        <div class="row-between">
+          <label for="time" class="lbl">Reisezeit</label>
+          <output id="time-out" for="time" class="time-val">30 min</output>
+        </div>
+        <input id="time" type="range" min="5" max="120" step="5" value="30" />
+        <div class="row-between small muted" aria-hidden="true"><span>5 min</span><span>120 min</span></div>
+        <div class="quick" role="group" aria-label="Schnellwahl Reisezeit">
+          <button type="button" data-min="15">15</button>
+          <button type="button" data-min="30">30</button>
+          <button type="button" data-min="60">60</button>
+          <button type="button" data-min="120">120</button>
+        </div>
+      </div>
+
+      <div class="lbl modes-lbl">Erreichbare Fläche im Vergleich</div>
+      <ul id="modes" class="modes"></ul>
+
+      <p class="hint small">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 10 9l4 5 3-3 4 8z"/></svg>
+        Steigungen sind eingerechnet
+      </p>
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+      <div id="mock-note" class="mock small" hidden>Beispieldaten – kein echtes Routing</div>
+    </aside>
+
+    <div id="map" role="region" aria-label="Karte. Klick setzt den Startpunkt."></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

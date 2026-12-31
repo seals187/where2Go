@@ -1,0 +1,20 @@
+# where2Go – lokal und im LXC identisch. Unterschiede nur über .env
+name: where2go
+
+services:
+  web:
+    build:
+      context: ./web
+      args:
+        W2G_MOCK: ${W2G_MOCK:-0}
+    image: where2go-web:local
+    restart: unless-stopped
+    ports:
+      - "${W2G_BIND:-0.0.0.0}:${W2G_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+      - /data:mode=1777,size=16m
+      - /config:mode=1777,size=4m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

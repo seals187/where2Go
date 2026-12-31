@@ -1,0 +1,227 @@
+/** where2Go: verbindet Bedienfeld, Karte, Link und Abfragen. */
+import './styles.css';
+import { DATA_INFO_URL, MODES, type ModeId } from './config';
+import { globalMessage, IsochroneError, modeMessage, type ErrorKind } from './errors';
+import { pointInArea, touchesBoundary, type AreaGeometry } from './geo';
+import { parseHash, serializeHash, type AppState, type LatLon } from './hash';
+import { httpTransport, IsochroneClient, type Transport } from './isochrone';
+import { clampTime } from './limits';
+import { MapView } from './map';
+import { ModeRows } from './panel';
+import { initSearchBox } from './searchbox';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+async function loadBoundary(): Promise<AreaGeometry | null> {
+  try {
+    const res = await fetch(DATA_INFO_URL, { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const info = (await res.json()) as { boundary?: AreaGeometry };
+    const b = info.boundary;
+    return b && (b.type === 'Polygon' || b.type === 'MultiPolygon') ? b : null;
+  } catch {
+    return null;
+  }
+}
+
+async function main(): Promise<void> {
+  let transport: Transport = httpTransport;
+  if (import.meta.env.VITE_MOCK === '1') {
+    transport = (await import('./mock/mockTransport')).mockTransport;
+    $('mock-note').hidden = false;
+  }
+  const client = new IsochroneClient(transport);
+  const boundaryPromise = loadBoundary();
+
+  let state: AppState = parseHash(location.hash);
+  let ctrl: AbortController | undefined;
+  type Outcome = { kind: 'ok'; edge: boolean } | { kind: 'error'; err: ErrorKind } | { kind: 'loading' };
+  const outcomes = new Map<ModeId, Outcome>();
+
+  // --- Elemente ---
+  const time = $<HTMLInputElement>('time');
+  const timeOut = $<HTMLOutputElement>('time-out');
+  const status = $('status');
+  const quick = [...document.querySelectorAll<HTMLButtonElement>('.quick button')];
+  const dirOut = $<HTMLInputElement>('dir-out');
+  const dirIn = $<HTMLInputElement>('dir-in');
+
+  const view = new MapView($('map'), state.start, (p) => setStart(p));
+  const rows = new ModeRows($<HTMLUListElement>('modes'), (id, visible) => {
+    state.visible[id] = visible;
+    view.setVisible(id, visible);
+    update();
+  });
+
+  const showStatus = (text: string, tone: 'info' | 'error' = 'info') => {
+    status.textContent = text;
+    status.dataset.tone = tone;
+    status.hidden = text === '';
+  };
+
+  /** Gesamtmeldung: gleicher Fehler bei allen sichtbaren → eine klare Meldung; sonst Randhinweis. */
+  const refreshStatus = () => {
+    const visible = MODES.filter((m) => state.visible[m.id]);
+    const outs = visible.map((m) => outcomes.get(m.id));
+    const errors = outs.filter((o): o is { kind: 'error'; err: ErrorKind } => o?.kind === 'error');
+    if (visible.length && errors.length === visible.length && errors.every((e) => e.err === errors[0].err)) {
+      showStatus(globalMessage(errors[0].err), 'error');
+      return;
+    }
+    const edge = visible.filter((m) => {
+      const o = outcomes.get(m.id);
+      return o?.kind === 'ok' && o.edge;
+    });
+    if (edge.length) {
+      const names = edge.map((m) => m.label).join(', ');
+      showStatus(
+        `Hinweis: Die Fläche (${names}) reicht bis an den Rand der Kartendaten. Dahinter wird nicht weitergerechnet.`,
+      );
+      return;
+    }
+    showStatus('');
+  };
+
+  const syncControls = () => {
+    time.value = String(state.minutes);
+    timeOut.textContent = `${state.minutes} min`;
+    time.setAttribute('aria-valuetext', `${state.minutes} Minuten`);
+    for (const b of quick) b.setAttribute('aria-pressed', String(Number(b.dataset.min) === state.minutes));
+    dirOut.checked = !state.reverse;
+    dirIn.checked = state.reverse;
+    for (const m of MODES) {
+      rows.setChecked(m.id, state.visible[m.id]);
+      view.setVisible(m.id, state.visible[m.id]);
+    }
+  };
+
+  const writeHash = () => {
+    const h = serializeHash(state);
+    if (location.hash !== h) history.replaceState(null, '', h);
+  };
+
+  /** Neue Abfrage: veraltete abbrechen, sichtbare Verkehrsmittel parallel laden. */
+  const update = async () => {
+    writeHash();
+    ctrl?.abort();
+    const c = (ctrl = new AbortController());
+    const { start, minutes, reverse } = state;
+    const boundary = await boundaryPromise;
+    await view.ready;
+    if (c.signal.aborted) return;
+
+    for (const mode of MODES) {
+      if (!state.visible[mode.id]) {
+        outcomes.delete(mode.id);
+        rows.set(mode.id, { kind: 'hidden' });
+        continue;
+      }
+      if (boundary && !pointInArea(start, boundary)) {
+        outcomes.set(mode.id, { kind: 'error', err: 'outside-data' });
+        view.setArea(mode.id, null);
+        rows.set(mode.id, { kind: 'error', message: modeMessage('outside-data', mode) });
+        continue;
+      }
+      outcomes.set(mode.id, { kind: 'loading' });
+      rows.set(mode.id, { kind: 'loading' });
+      client
+        .get(mode, start, minutes, reverse, c.signal)
+        .then((res) => {
+          if (c.signal.aborted) return;
+          const edge = boundary ? touchesBoundary(res.geometry, boundary) : false;
+          outcomes.set(mode.id, { kind: 'ok', edge });
+          view.setArea(mode.id, res.geometry);
+          rows.set(mode.id, { kind: 'ok', km2: res.areaKm2 });
+          refreshStatus();
+        })
+        .catch((e: unknown) => {
+          if (c.signal.aborted || (e as Error)?.name === 'AbortError') return;
+          const kind: ErrorKind = e instanceof IsochroneError ? e.kind : 'unknown';
+          outcomes.set(mode.id, { kind: 'error', err: kind });
+          view.setArea(mode.id, null);
+          rows.set(mode.id, { kind: 'error', message: modeMessage(kind, mode) });
+          refreshStatus();
+        });
+    }
+    refreshStatus();
+  };
+
+  const setStart = (p: LatLon, zoom?: number) => {
+    state.start = { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5 };
+    view.setStart(state.start, zoom);
+    void update();
+  };
+
+  const setMinutes = (m: number) => {
+    state.minutes = clampTime(m);
+    syncControls();
+    void update();
+  };
+
+  // --- Bedienung ---
+  time.addEventListener('input', () => {
+    timeOut.textContent = `${time.value} min`;
+    time.setAttribute('aria-valuetext', `${time.value} Minuten`);
+  });
+  // Abfrage erst beim Loslassen des Reglers (bzw. nach Tastendruck).
+  time.addEventListener('change', () => setMinutes(Number(time.value)));
+  for (const b of quick) b.addEventListener('click', () => setMinutes(Number(b.dataset.min)));
+
+  for (const r of [dirOut, dirIn]) {
+    r.addEventListener('change', () => {
+      state.reverse = dirIn.checked;
+      void update();
+    });
+  }
+
+  initSearchBox($<HTMLInputElement>('search'), $<HTMLUListElement>('search-list'), (hit) =>
+    setStart({ lat: hit.lat, lon: hit.lon }, hit.zoom),
+  );
+
+  $('locate').addEventListener('click', () => {
+    if (!('geolocation' in navigator)) {
+      showStatus('Dieser Browser kann den Standort nicht bestimmen.', 'error');
+      return;
+    }
+    showStatus('Standort wird bestimmt …');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setStart({ lat: pos.coords.latitude, lon: pos.coords.longitude }, 13),
+      (err) =>
+        showStatus(
+          err.code === err.PERMISSION_DENIED
+            ? 'Standort nicht freigegeben. Bitte im Browser erlauben (funktioniert nur über HTTPS).'
+            : 'Standort konnte nicht bestimmt werden.',
+          'error',
+        ),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  });
+
+  const shareStatus = $('share-status');
+  $('share').addEventListener('click', async () => {
+    writeHash();
+    try {
+      await navigator.clipboard.writeText(location.href);
+      shareStatus.textContent = 'Link kopiert';
+      $('share').textContent = 'Link kopiert ✓';
+    } catch {
+      shareStatus.textContent = 'Kopieren nicht möglich – bitte Link aus der Adresszeile kopieren';
+      $('share').textContent = 'Adresszeile kopieren';
+    }
+    window.setTimeout(() => ($('share').textContent = 'Link kopieren'), 2500);
+  });
+
+  // Link geändert (z. B. eingefügt oder Zurück-Taste)
+  window.addEventListener('hashchange', () => {
+    if (location.hash === serializeHash(state)) return;
+    state = parseHash(location.hash);
+    syncControls();
+    view.setStart(state.start, 11);
+    void update();
+  });
+
+  syncControls();
+  void update();
+}
+
+void main();

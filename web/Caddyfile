@@ -1,0 +1,65 @@
+# where2Go – Webserver
+# Liefert die gebaute Website aus und leitet nur POST /api/isochrone an Valhalla weiter.
+# Valhalla selbst ist nicht von aussen erreichbar (kein Port im Compose).
+{
+	admin off
+	auto_https off
+	persist_config off
+	# Bewusst kein Access-Log: Startpunkte werden nie geschrieben.
+	log default {
+		level ERROR
+	}
+	servers {
+		# HTTPS macht der vorgeschaltete Proxy (z. B. Pangolin/Newt).
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.geo.admin.ch; worker-src 'self' blob:; child-src blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+		-Server
+	}
+
+	@isochrone {
+		method POST
+		path /api/isochrone
+	}
+	handle @isochrone {
+		# Grösse der Anfrage begrenzen (eine gültige Anfrage hat ca. 250 Bytes)
+		request_body {
+			max_size 2KB
+		}
+		# Nur /isochrone, ohne Query-String (kein ?json=… an Valhalla vorbei)
+		rewrite * /isochrone?
+		reverse_proxy {$VALHALLA_UPSTREAM:valhalla:8002} {
+			header_up -Cookie
+			header_up -Referer
+			header_up -X-Forwarded-For
+			header_up -X-Real-Ip
+		}
+	}
+
+	handle /api/isochrone {
+		header Allow POST
+		respond "Nur POST erlaubt" 405
+	}
+
+	handle /api/* {
+		respond "Nicht gefunden" 404
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

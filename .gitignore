@@ -1,0 +1,17 @@
+# Abhängigkeiten und Builds
+node_modules/
+dist/
+# Lokale Einstellungen (nie ins Repo)
+.env
+# Karten- und Höhendaten (lädt das Datenskript)
+data/
+*.osm.pbf
+*.hgt
+*.hgt.gz
+*.tar
+# Editor/OS
+.idea/
+.vscode/
+*.log
+Thumbs.db
+.DS_Store
