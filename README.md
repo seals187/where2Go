@@ -33,7 +33,7 @@ git clone https://github.com/seals187/where2Go.git
 cd where2Go
 cp .env.example .env
 
-# Images von GitHub laden (Version aus docker-compose.yml)
+# Images von GitHub laden (immer die neuste Version, «latest»)
 docker compose --profile build pull
 
 # Einmalig: Kartendaten der ganzen Schweiz und Höhendaten laden, Routing-Kacheln bauen
@@ -61,7 +61,7 @@ nötig ist.
 | `W2G_VALHALLA_THREADS` | `4` | Gleichzeitige Berechnungen. Mehr Worker = mehr RAM, Abfragen werden aber nie abgelehnt, sondern warten kurz |
 | `W2G_BUILD_THREADS` | alle CPUs | Threads beim Datenaufbau. Weniger Threads = weniger RAM, dafür länger |
 | `W2G_OSM_URL`, `W2G_POLY_URL` | planet.osm.ch | Quelle der Kartendaten und der Datengrenze |
-| `W2G_VERSION` | Version der `docker-compose.yml` | Version der Images von GitHub, z. B. `0.0.2`. Nie «latest» |
+| `W2G_VERSION` | `latest` | Version der Images von GitHub. Leer = immer die neuste; für eine feste Version z. B. `0.0.3` |
 
 Die gleiche `docker-compose.yml` läuft lokal und im LXC; Unterschiede gehören nur in die `.env`.
 
@@ -183,12 +183,12 @@ Unter Windows (ohne bash):
 
    ```sh
    cd /opt/where2Go
-   git pull                              # neue docker-compose.yml mit neuer Version
-   docker compose --profile build pull   # neue Images von GitHub
+   git pull                              # neue Skripte und docker-compose.yml
+   docker compose --profile build pull   # neuste Images von GitHub («latest»)
    docker compose up -d
    ```
 
-   Wer eine bestimmte Version will, setzt `W2G_VERSION` in der `.env`. Die Kartendaten bleiben
+   Wer eine feste Version will (z. B. zum Zurückgehen), setzt `W2G_VERSION` in der `.env`. Die Kartendaten bleiben
    dabei im Volume. Zum Aktualisieren der Daten siehe oben.
 
 ## Gemessener Bedarf
@@ -266,11 +266,10 @@ echten gespeicherten Antworten von Valhalla und geo.admin.ch.
 GitHub Actions führt bei jedem Push die Tests aus, baut beide Images (amd64), prüft Compose-Datei,
 Caddyfile und Shell-Skripte und macht einen Rauchtest des Webservers.
 
-**Neue Version veröffentlichen**: Version in `web/package.json`, `web/package-lock.json` und
-`docker-compose.yml` (`W2G_VERSION:-…`, dreimal) erhöhen, Abschnitt in `CHANGELOG.md` ergänzen,
-committen und einen Tag pushen (`git tag -a v0.0.3 -m "where2Go 0.0.3" && git push origin v0.0.3`).
+**Neue Version veröffentlichen**: Version in `web/package.json` und `web/package-lock.json`
+erhöhen, Abschnitt in `CHANGELOG.md` ergänzen, committen und einen Tag pushen (`git tag -a v0.0.3 -m "where2Go 0.0.3" && git push origin v0.0.3`).
 Der Release-Workflow prüft, dass alles übereinstimmt, baut die Images, lädt sie nach ghcr.io
-und legt das Release an.
+(als Versionsnummer und als `latest`) und legt das Release an.
 
 ## Datenschutz
 

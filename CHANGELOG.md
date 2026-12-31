@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.0.3 – 31.12.2026
+
+- `docker-compose.yml` nimmt immer die neusten Images (`latest`);
+  eine feste Version geht weiterhin mit `W2G_VERSION` in der `.env`
+- Release-Workflow veröffentlicht jede Version zusätzlich als `latest`
+
 ## 0.0.2 – 31.12.2026
 
 - Fertige Images auf GitHub: `ghcr.io/seals187/where2go-web` und

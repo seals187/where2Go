@@ -1,5 +1,5 @@
-# where2Go – bei einem Versions-Tag (v1.2.3): Images bauen und auf ghcr.io veröffentlichen,
-# danach das GitHub-Release anlegen (Text aus CHANGELOG.md). Nur amd64.
+# where2Go – bei einem Versions-Tag (v1.2.3): Images bauen und auf ghcr.io veröffentlichen
+# (als 1.2.3 und als latest), danach das GitHub-Release anlegen (Text aus CHANGELOG.md). Nur amd64.
 name: Release
 
 on:
@@ -21,13 +21,11 @@ jobs:
         with:
           persist-credentials: false
       - id: v
-        name: Tag, package.json, docker-compose.yml und CHANGELOG.md stimmen überein
+        name: Tag, package.json und CHANGELOG.md stimmen überein
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           PKG=$(grep -m1 '"version"' web/package.json | cut -d'"' -f4)
           test "$PKG" = "$VERSION" || { echo "web/package.json hat $PKG, Tag ist $VERSION"; exit 1; }
-          N=$(grep -c "W2G_VERSION:-$VERSION}" docker-compose.yml)
-          test "$N" = 3 || { echo "docker-compose.yml verweist nicht überall auf $VERSION"; exit 1; }
           grep -q "^## $VERSION" CHANGELOG.md || { echo "Kein Abschnitt ## $VERSION in CHANGELOG.md"; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -63,6 +61,9 @@ jobs:
               --label "org.opencontainers.image.licenses=MIT" \
               -t "$img" "./$name"
             docker push "$img"
+            # docker-compose.yml nimmt standardmässig «latest»
+            docker tag "$img" "ghcr.io/seals187/where2go-$name:latest"
+            docker push "ghcr.io/seals187/where2go-$name:latest"
           done
       - name: Abmelden
         if: always()
@@ -86,7 +87,7 @@ jobs:
           awk -v v="$VERSION" '
             /^## / { on = (index($0, "## " v " ") == 1 || $0 == "## " v) ; next }
             on' CHANGELOG.md > notes.md
-          printf '\n**Images**\n\n- `ghcr.io/seals187/where2go-web:%s`\n- `ghcr.io/seals187/where2go-valhalla:%s`\n' "$VERSION" "$VERSION" >> notes.md
+          printf '\n**Images** (auch als `latest`)\n\n- `ghcr.io/seals187/where2go-web:%s`\n- `ghcr.io/seals187/where2go-valhalla:%s`\n' "$VERSION" "$VERSION" >> notes.md
           cat notes.md
       - name: Release anlegen
         env:
