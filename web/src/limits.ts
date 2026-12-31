@@ -1,5 +1,14 @@
 /** Eingabegrenzen für Abfragen an /api/isochrone (gelten zusätzlich auch im Server). */
-import { DENOISE, GENERALIZE_M, TIME_MAX, TIME_MIN, TIME_STEP, type Mode } from './config';
+import {
+  DENOISE,
+  GENERALIZE_M,
+  MAX_HIKING_DIFFICULTY,
+  SEARCH_CUTOFF_M,
+  TIME_MAX,
+  TIME_MIN,
+  TIME_STEP,
+  type Mode,
+} from './config';
 import type { LatLon } from './hash';
 
 /** Grösste erlaubte Anfrage in Bytes. Muss zum Caddy-Limit passen (2 KB). */
@@ -13,13 +22,16 @@ export function clampTime(minutes: number): number {
 }
 
 export interface IsochroneRequest {
-  locations: [{ lat: number; lon: number }];
+  locations: [{ lat: number; lon: number; search_cutoff: number }];
   costing: Mode['costing'];
+  costing_options?: { pedestrian: { max_hiking_difficulty: number } };
   contours: [{ time: number }];
   polygons: true;
   denoise: number;
   generalize: number;
   reverse: boolean;
+  /** Liefert den eingerasteten Startpunkt mit; leer = kein Weg in der Nähe. */
+  show_locations: true;
 }
 
 export class InvalidRequestError extends Error {}
@@ -46,13 +58,17 @@ export function buildIsochroneRequest(
     throw new InvalidRequestError('Ungültige Reisezeit');
   }
   const req: IsochroneRequest = {
-    locations: [{ lat: start.lat, lon: start.lon }],
+    locations: [{ lat: start.lat, lon: start.lon, search_cutoff: SEARCH_CUTOFF_M }],
     costing: mode.costing,
+    ...(mode.costing === 'pedestrian'
+      ? { costing_options: { pedestrian: { max_hiking_difficulty: MAX_HIKING_DIFFICULTY } } }
+      : {}),
     contours: [{ time: minutes }],
     polygons: true,
     denoise: DENOISE,
     generalize: GENERALIZE_M,
     reverse,
+    show_locations: true,
   };
   if (new TextEncoder().encode(JSON.stringify(req)).length > MAX_REQUEST_BYTES) {
     throw new InvalidRequestError('Anfrage zu gross');

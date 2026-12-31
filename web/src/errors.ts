@@ -39,7 +39,7 @@ export function classifyResponse(status: number, body: unknown): ErrorKind {
 export function modeMessage(kind: ErrorKind, mode: Mode): string {
   switch (kind) {
     case 'no-road':
-      return `${mode.label}: Kein passender Weg beim Startpunkt.`;
+      return `${mode.label}: Kein passender Weg im Umkreis von 500 m.`;
     case 'no-result':
       return `${mode.label}: Kein Ergebnis für diesen Startpunkt.`;
     case 'service-down':
@@ -59,7 +59,7 @@ export function globalMessage(kind: ErrorKind): string {
     case 'outside-data':
       return 'Der Startpunkt liegt ausserhalb der Kartendaten. Bitte einen Punkt in der Schweiz wählen.';
     case 'no-road':
-      return 'Beim Startpunkt gibt es keinen passenden Weg – liegt er vielleicht im See? Bitte einen anderen Punkt wählen.';
+      return 'Im Umkreis von 500 m gibt es keinen passenden Weg – liegt der Startpunkt im See oder im unwegsamen Gelände? Bitte einen anderen Punkt wählen.';
     case 'service-down':
       return 'Der Routing-Dienst ist nicht erreichbar. Läuft der Valhalla-Container? Bitte später nochmals versuchen.';
     case 'no-result':

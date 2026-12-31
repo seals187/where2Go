@@ -65,9 +65,11 @@ async function main(): Promise<void> {
     const outs = visible.map((m) => outcomes.get(m.id));
     const errors = outs.filter((o): o is { kind: 'error'; err: ErrorKind } => o?.kind === 'error');
     if (visible.length && errors.length === visible.length && errors.every((e) => e.err === errors[0].err)) {
+      rows.hideMessages(true);
       showStatus(globalMessage(errors[0].err), 'error');
       return;
     }
+    rows.hideMessages(false);
     const edge = visible.filter((m) => {
       const o = outcomes.get(m.id);
       return o?.kind === 'ok' && o.edge;

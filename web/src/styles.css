@@ -116,6 +116,7 @@ button { font: inherit; color: inherit; }
 .mode[data-state='hidden'] .mode-name { color: var(--muted); }
 .mode-msg { grid-column: 1 / -1; color: #a4161a; }
 .mode-msg:empty { display: none; }
+.msgs-hidden .mode-msg { display: none; }
 
 .hint { display: flex; align-items: center; gap: 6px; color: var(--muted); margin: 6px 0 0; }
 .hint svg { width: 16px; height: 16px; }

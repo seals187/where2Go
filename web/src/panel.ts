@@ -27,7 +27,7 @@ export class ModeRows {
   private rows = new Map<ModeId, Row>();
   private states = new Map<ModeId, RowState>();
 
-  constructor(ul: HTMLUListElement, onToggle: (id: ModeId, visible: boolean) => void) {
+  constructor(private ul: HTMLUListElement, onToggle: (id: ModeId, visible: boolean) => void) {
     for (const mode of MODES) {
       const row = this.createRow(mode);
       row.check.addEventListener('change', () => onToggle(mode.id, row.check.checked));
@@ -73,6 +73,11 @@ export class ModeRows {
 
   setChecked(id: ModeId, visible: boolean): void {
     this.rows.get(id)!.check.checked = visible;
+  }
+
+  /** Zeilenmeldungen ausblenden, wenn dieselbe Meldung schon als Gesamtmeldung erscheint. */
+  hideMessages(hide: boolean): void {
+    this.ul.classList.toggle('msgs-hidden', hide);
   }
 
   set(id: ModeId, state: RowState): void {

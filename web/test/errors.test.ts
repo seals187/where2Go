@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { modeById } from '../src/config';
 import { classifyResponse, globalMessage, IsochroneError, modeMessage } from '../src/errors';
-import { IsochroneClient, type Transport } from '../src/isochrone';
+import { IsochroneClient, parseIsochroneBody, startNotSnapped, type Transport } from '../src/isochrone';
 import fixture from '../src/mock/pedestrian-langnau-30.json';
+import lake from './fixtures/valhalla-thunersee-pedestrian-30.json';
 
 const walk = modeById('fuss');
 const p = { lat: 46.94104, lon: 7.78409 };
@@ -24,6 +25,19 @@ describe('Fehlerfälle', () => {
     const body = { error_code: 171, error: 'No suitable edges near location', status_code: 400 };
     expect(classifyResponse(400, body)).toBe('no-road');
     expect(await kindOf(respond(400, body))).toBe('no-road');
+  });
+
+  it('Startpunkt im See: echte Valhalla-Antwort mit leerem «snapped» = kein Weg', async () => {
+    expect(startNotSnapped(lake)).toBe(true);
+    expect(startNotSnapped(fixture)).toBe(false);
+    expect(startNotSnapped({ features: [] })).toBe(false);
+    expect(await kindOf(respond(200, lake))).toBe('no-road');
+  });
+
+  it('Punkt- und MultiPoint-Features zählen nicht zur Fläche', () => {
+    const g = parseIsochroneBody(fixture);
+    expect(g?.type).toBe('MultiPolygon');
+    expect(g?.coordinates.length).toBe(1);
   });
 
   it('Valhalla läuft nicht (502/503/504 vom Proxy)', async () => {

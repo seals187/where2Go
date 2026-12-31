@@ -27,6 +27,17 @@ describe('Eingabegrenzen', () => {
     expect(JSON.stringify(r).length).toBeLessThan(MAX_REQUEST_BYTES);
   });
 
+  it('Fangradius 500 m und eingerasteter Startpunkt werden angefordert', () => {
+    const r = buildIsochroneRequest(walk, p, 30, false);
+    expect(r.locations[0].search_cutoff).toBe(500);
+    expect(r.show_locations).toBe(true);
+  });
+
+  it('zu Fuss mit Bergwanderwegen bis T3, andere ohne Wanderoptionen', () => {
+    expect(buildIsochroneRequest(walk, p, 30, false).costing_options?.pedestrian.max_hiking_difficulty).toBe(3);
+    expect(buildIsochroneRequest(modeById('velo'), p, 30, false).costing_options).toBeUndefined();
+  });
+
   it('reverse wird übergeben («Wer erreicht mich?»)', () => {
     expect(buildIsochroneRequest(modeById('auto'), p, 60, true).reverse).toBe(true);
   });

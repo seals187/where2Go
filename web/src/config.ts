@@ -47,3 +47,14 @@ export const DATA_INFO_URL = '/data-info.json';
 export const GENERALIZE_M = 50;
 /** Kleine Inseln entfernen (0..1, Valhalla «denoise»). */
 export const DENOISE = 0.2;
+/**
+ * Fangradius (Meter): So weit darf der Startpunkt vom nächsten Weg entfernt sein.
+ * Ohne Grenze rastet Valhalla bis zu ~35 km weit ein – ein Punkt mitten im See
+ * bekäme dann die Fläche vom Ufer.
+ */
+export const SEARCH_CUTOFF_M = 500;
+/**
+ * Zu Fuss: Wege bis SAC-Skala T3 zählen (alle weiss-rot-weissen Bergwanderwege).
+ * Valhalla nimmt sonst nur T1 (gelbe Wanderwege); Alpinwege (weiss-blau-weiss) bleiben aussen vor.
+ */
+export const MAX_HIKING_DIFFICULTY = 3;

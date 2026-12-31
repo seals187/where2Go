@@ -148,7 +148,10 @@ H=$(query height "{\"shape\":[{\"lat\":$LOW_LAT,\"lon\":$LOW_LON}]}" | jget 'd["
 log "  Höhe Langnau: $H m"
 
 route_time() { # costing von_lat von_lon nach_lat nach_lon
-  query route "{\"locations\":[{\"lat\":$2,\"lon\":$3},{\"lat\":$4,\"lon\":$5}],\"costing\":\"$1\"}" \
+  local opts=""
+  # gleiches Profil wie die App: zu Fuss mit Bergwanderwegen bis T3
+  [ "$1" = pedestrian ] && opts=",\"costing_options\":{\"pedestrian\":{\"max_hiking_difficulty\":3}}"
+  query route "{\"locations\":[{\"lat\":$2,\"lon\":$3},{\"lat\":$4,\"lon\":$5}],\"costing\":\"$1\"$opts}" \
     | jget 'round(d["trip"]["summary"]["time"])'
 }
 for c in pedestrian bicycle; do

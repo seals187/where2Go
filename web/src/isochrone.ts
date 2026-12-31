@@ -88,6 +88,25 @@ export function parseIsochroneBody(body: unknown): AreaGeometry | null {
   return nonEmpty.length ? { type: 'MultiPolygon', coordinates: nonEmpty } : null;
 }
 
+/**
+ * Valhalla meldet bei einem Startpunkt ohne Weg im Fangradius (z. B. im See) keinen Fehler,
+ * sondern ein winziges Ersatz-Polygon. Erkennbar ist das am leeren «snapped»-MultiPoint,
+ * den Valhalla mit show_locations mitliefert. Fehlt das Feature ganz, gilt der Punkt als gefunden.
+ */
+export function startNotSnapped(body: unknown): boolean {
+  const features =
+    body && typeof body === 'object' && Array.isArray((body as { features?: unknown }).features)
+      ? ((body as { features: unknown[] }).features as {
+          properties?: { type?: unknown };
+          geometry?: { type?: string; coordinates?: unknown };
+        }[])
+      : [];
+  const snapped = features.find(
+    (f) => f?.properties?.type === 'snapped' && f.geometry?.type === 'MultiPoint',
+  );
+  return !!snapped && Array.isArray(snapped.geometry?.coordinates) && snapped.geometry.coordinates.length === 0;
+}
+
 export const cacheKey = (mode: Mode, start: LatLon, minutes: number, reverse: boolean) =>
   `${mode.costing}|${round5(start.lat)}|${round5(start.lon)}|${minutes}|${reverse ? 1 : 0}`;
 
@@ -117,6 +136,7 @@ export class IsochroneClient {
 
     const { status, body } = await this.transport(req, signal);
     if (status !== 200) throw new IsochroneError(classifyResponse(status, body), `HTTP ${status}`);
+    if (startNotSnapped(body)) throw new IsochroneError('no-road');
     const geometry = parseIsochroneBody(body);
     if (!geometry) throw new IsochroneError('no-result');
     const result = { geometry, areaKm2: areaKm2(geometry) };

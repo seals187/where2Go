@@ -30,8 +30,11 @@ def height(p):
 
 
 def route(costing, a, b):
-    s = post("route", {"locations": [{"lat": a[0], "lon": a[1]}, {"lat": b[0], "lon": b[1]}],
-                       "costing": costing, "units": "kilometers"})["trip"]["summary"]
+    body = {"locations": [{"lat": a[0], "lon": a[1]}, {"lat": b[0], "lon": b[1]}],
+            "costing": costing, "units": "kilometers"}
+    if costing == "pedestrian":  # gleiches Profil wie die App (Bergwanderwege bis T3)
+        body["costing_options"] = {"pedestrian": {"max_hiking_difficulty": 3}}
+    s = post("route", body)["trip"]["summary"]
     return s["time"], s["length"]
 
 
