@@ -76,6 +76,9 @@ button { font: inherit; color: inherit; }
 }
 .icon-btn:hover { background: var(--soft); }
 
+/* Ein-/Ausklappen des Bedienfelds: nur auf dem Handy */
+.panel-toggle, .panel-summary { display: none; }
+
 /* Richtung */
 .seg {
   display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 0; padding: 3px; margin: 0 0 16px;
@@ -149,6 +152,23 @@ button { font: inherit; color: inherit; }
   .bar { margin-top: 4px; }
   .quick button, .seg label { min-height: 44px; }
   #search-list { top: auto; bottom: calc(100% + 4px); }
+
+  /* Bedienfeld einklappen: nur Titelzeile und Kurzinfo, die Karte bekommt den Platz */
+  .panel-head { gap: 6px; }
+  .panel-head .link-btn { margin-left: auto; }
+  .panel-toggle { display: inline-flex; width: 44px; height: 44px; border-radius: 50%; }
+  .panel-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2;
+    stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+  #panel.collapsed .panel-toggle svg { transform: rotate(180deg); }
+  #panel.collapsed #panel-body { display: none; }
+  #panel.collapsed .panel-head { margin-bottom: 0; }
+  #panel.collapsed { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #panel.collapsed .status { margin-top: 8px; }
+  .panel-summary {
+    display: block; width: 100%; min-height: 36px; padding: 2px 0 0; border: 0; background: none;
+    font: inherit; color: var(--muted); text-align: left; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 }
 
 .map-error {

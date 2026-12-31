@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.0.6 – 31.12.2026
+
+- Handy: Bedienfeld lässt sich ganz einklappen (Pfeil oben rechts), die Karte bekommt fast den
+  ganzen Bildschirm. Eingeklappt bleibt eine Kurzinfo sichtbar (z. B. «30 min ab Langnau»),
+  antippen klappt wieder auf. Der Zustand bleibt nach dem Neuladen erhalten; Meldungen
+  (z. B. «Startpunkt im See») bleiben auch eingeklappt sichtbar
+
 ## 0.0.5 – 31.12.2026
 
 - Hinweis am Ende des Datenaufbaus passt zur Situation: beim ersten Start startet Valhalla

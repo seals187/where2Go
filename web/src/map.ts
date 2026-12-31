@@ -102,9 +102,8 @@ export class MapView {
       const marker = new Marker({ element: el, anchor: id === 'fuss' ? 'top' : 'center', offset: id === 'fuss' ? [0, 6] : [0, 0] });
       this.labels.set(id, { marker, geometry: null, visible: true });
     }
-    this.map.on('moveend', () => {
-      for (const id of this.labels.keys()) this.placeLabel(id);
-    });
+    this.map.on('moveend', () => this.placeLabels());
+    this.map.on('resize', () => this.placeLabels());
 
     this.ready = new Promise((resolve) => {
       this.map.on('load', () => {
@@ -162,6 +161,15 @@ export class MapView {
     const sw = this.map.unproject([Math.min(left, w / 2), h - 40]);
     const ne = this.map.unproject([w - 60, 40]);
     return [sw.lng, sw.lat, ne.lng, ne.lat];
+  }
+
+  private placeLabels(): void {
+    for (const id of this.labels.keys()) this.placeLabel(id);
+  }
+
+  /** Nach einer Grössenänderung des Kartenbereichs (z. B. Bedienfeld ein-/ausgeklappt). */
+  resize(): void {
+    this.map.resize();
   }
 
   private placeLabel(id: ModeId): void {

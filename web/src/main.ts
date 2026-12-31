@@ -54,6 +54,7 @@ async function main(): Promise<void> {
   let dataInfo = loadDataInfo();
   let dataPoll: number | undefined;
   let retry: number | undefined;
+  let updateSummary = () => {};
 
   let state: AppState = parseHash(location.hash);
   let ctrl: AbortController | undefined;
@@ -153,6 +154,7 @@ async function main(): Promise<void> {
   /** Neue Abfrage: veraltete abbrechen, sichtbare Verkehrsmittel parallel laden. */
   const update = async () => {
     writeHash();
+    updateSummary();
     ctrl?.abort();
     const c = (ctrl = new AbortController());
     const { start, minutes, reverse } = state;
@@ -234,6 +236,7 @@ async function main(): Promise<void> {
         if (!c.signal.aborted && document.activeElement !== searchInput) {
           searchInput.value = text;
           searchInput.title = text;
+          updateSummary();
         }
       })
       .catch(() => {});
@@ -295,6 +298,39 @@ async function main(): Promise<void> {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   });
+
+  // --- Handy: Bedienfeld einklappen, damit die Karte fast den ganzen Bildschirm hat ---
+  const panel = $('panel');
+  const panelToggle = $<HTMLButtonElement>('panel-toggle');
+  const panelSummary = $<HTMLButtonElement>('panel-summary');
+  const COLLAPSE_KEY = 'w2g-panel-collapsed';
+  const setCollapsed = (collapsed: boolean) => {
+    panel.classList.toggle('collapsed', collapsed);
+    panelToggle.setAttribute('aria-expanded', String(!collapsed));
+    panelToggle.querySelector('.sr-only')!.textContent = collapsed
+      ? 'Bedienfeld ausklappen'
+      : 'Bedienfeld einklappen';
+    panelSummary.hidden = !collapsed;
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+    } catch {
+      // ohne Speicher (z. B. privater Modus) gilt es nur bis zum Neuladen
+    }
+    // Kartenbereich hat eine neue Grösse
+    requestAnimationFrame(() => view.resize());
+  };
+  panelToggle.addEventListener('click', () => setCollapsed(!panel.classList.contains('collapsed')));
+  panelSummary.addEventListener('click', () => setCollapsed(false));
+  updateSummary = () => {
+    const where = searchInput.value.trim();
+    panelSummary.textContent =
+      `${state.minutes} min ${state.reverse ? 'bis' : 'ab'} ${where || 'Startpunkt'} · antippen zum Ändern`;
+  };
+  try {
+    if (localStorage.getItem(COLLAPSE_KEY) === '1') setCollapsed(true);
+  } catch {
+    // egal
+  }
 
   const shareStatus = $('share-status');
   $('share').addEventListener('click', async () => {

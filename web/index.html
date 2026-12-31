@@ -14,7 +14,14 @@
         <h1>where2Go</h1>
         <button id="share" type="button" class="link-btn" aria-describedby="share-status">Link kopieren</button>
         <span id="share-status" class="sr-only" aria-live="polite"></span>
+        <button id="panel-toggle" type="button" class="icon-btn panel-toggle" aria-expanded="true" aria-controls="panel-body">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          <span class="sr-only">Bedienfeld einklappen</span>
+        </button>
       </header>
+      <button id="panel-summary" type="button" class="panel-summary" aria-controls="panel-body" hidden></button>
+
+      <div id="panel-body">
 
       <div class="field">
         <label for="search" class="lbl">Startpunkt</label>
@@ -67,8 +74,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 10 9l4 5 3-3 4 8z"/></svg>
         Steigungen sind eingerechnet · zu Fuss inkl. Bergwanderwege
       </p>
-      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
       <div id="mock-note" class="mock small" hidden>Beispieldaten – kein echtes Routing</div>
+      </div>
+      <!-- ausserhalb von panel-body: Meldungen bleiben auch eingeklappt sichtbar -->
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
     </aside>
 
     <div id="map" role="region" aria-label="Karte. Klick setzt den Startpunkt."></div>
