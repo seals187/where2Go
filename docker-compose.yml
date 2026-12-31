@@ -1,4 +1,7 @@
 # where2Go – lokal und im LXC identisch. Unterschiede nur über .env
+#
+#   Einmalig Daten aufbauen:  docker compose --profile build run --rm builder
+#   Starten:                  docker compose up -d
 name: where2go
 
 services:
@@ -11,6 +14,8 @@ services:
     restart: unless-stopped
     ports:
       - "${W2G_BIND:-0.0.0.0}:${W2G_PORT:-8080}:8080"
+    volumes:
+      - w2g-data:/w2g-data:ro
     read_only: true
     tmpfs:
       - /tmp:size=16m
@@ -18,3 +23,38 @@ services:
       - /config:mode=1777,size=4m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  # Routing. Kein Port nach aussen: nur über Caddy (POST /api/isochrone) erreichbar.
+  valhalla:
+    build: ./valhalla
+    image: where2go-valhalla:local
+    restart: unless-stopped
+    user: "10001:10001"
+    volumes:
+      - w2g-data:/data:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8002/status"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  # Datenaufbau: lädt OSM- und Höhendaten, baut Kacheln, schaltet erst nach Erfolg um.
+  builder:
+    profiles: ["build"]
+    build: ./valhalla
+    image: where2go-valhalla:local
+    entrypoint: ["/usr/local/bin/w2g-build-data"]
+    volumes:
+      - w2g-data:/data
+    environment:
+      W2G_OSM_URL: ${W2G_OSM_URL:-https://planet.osm.ch/switzerland-padded.osm.pbf}
+      W2G_POLY_URL: ${W2G_POLY_URL:-https://planet.osm.ch/switzerland-padded.poly}
+      W2G_BUILD_THREADS: ${W2G_BUILD_THREADS:-}
+
+volumes:
+  # Karten- und Höhendaten. Bleiben bei Neustart und Neubau erhalten.
+  w2g-data:
+    name: where2go-data
