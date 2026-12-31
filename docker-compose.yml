@@ -1,16 +1,15 @@
 # where2Go – lokal und im LXC identisch. Unterschiede nur über .env
 #
+# Die Images kommen fertig gebaut von GitHub (ghcr.io), Version fest über W2G_VERSION.
+#
+#   Images laden:             docker compose --profile build pull
 #   Einmalig Daten aufbauen:  docker compose --profile build run --rm builder
 #   Starten:                  docker compose up -d
 name: where2go
 
 services:
   web:
-    build:
-      context: ./web
-      args:
-        W2G_MOCK: ${W2G_MOCK:-0}
-    image: where2go-web:local
+    image: ghcr.io/seals187/where2go-web:${W2G_VERSION:-0.0.2}
     restart: unless-stopped
     environment:
       W2G_MAX_MINUTES: ${W2G_MAX_MINUTES:-240}
@@ -28,8 +27,7 @@ services:
 
   # Routing. Kein Port nach aussen: nur über Caddy (POST /api/isochrone) erreichbar.
   valhalla:
-    build: ./valhalla
-    image: where2go-valhalla:local
+    image: ghcr.io/seals187/where2go-valhalla:${W2G_VERSION:-0.0.2}
     restart: unless-stopped
     user: "10001:10001"
     environment:
@@ -49,8 +47,7 @@ services:
   # Datenaufbau: lädt OSM- und Höhendaten, baut Kacheln, schaltet erst nach Erfolg um.
   builder:
     profiles: ["build"]
-    build: ./valhalla
-    image: where2go-valhalla:local
+    image: ghcr.io/seals187/where2go-valhalla:${W2G_VERSION:-0.0.2}
     entrypoint: ["/usr/local/bin/w2g-build-data"]
     volumes:
       - w2g-data:/data

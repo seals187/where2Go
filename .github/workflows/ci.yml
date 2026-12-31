@@ -29,6 +29,9 @@ jobs:
     name: Docker-Build und Rauchtest
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # Lokal gebaute Images unter dem Namen aus docker-compose.yml, Version «ci»
+      W2G_VERSION: ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,18 +50,20 @@ jobs:
           docker run --rm -v "$PWD/web/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
-      - name: Images bauen (web, valhalla)
-        run: docker compose build web valhalla
+      - name: Images bauen (web, valhalla, nur amd64)
+        run: |
+          docker build --platform linux/amd64 -t ghcr.io/seals187/where2go-web:ci ./web
+          docker build --platform linux/amd64 -t ghcr.io/seals187/where2go-valhalla:ci ./valhalla
 
       - name: Python-Skripte im Valhalla-Image übersetzen
         run: >
-          docker run --rm --entrypoint python3 where2go-valhalla:local -m py_compile
+          docker run --rm --entrypoint python3 ghcr.io/seals187/where2go-valhalla:ci -m py_compile
           /usr/local/lib/w2g/poly2geojson.py /usr/local/lib/w2g/slope_test.py
 
       # Ohne Kartendaten: prüft Caddy (Seite, Grenzen der API, Fehler wenn Valhalla fehlt).
       - name: Rauchtest Webserver
         run: |
-          docker compose up -d web
+          docker compose up -d --pull never web
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
           code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
           set -x

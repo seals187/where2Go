@@ -25,18 +25,22 @@ Nicht enthalten: öffentlicher Verkehr, Stau, mehrere Sprachen.
 
 ## Schnellstart mit Docker
 
-Voraussetzung ist nur Docker (mit Compose). Gebaut und getestet für **amd64**.
+Voraussetzung ist nur Docker (mit Compose). Die Images kommen fertig gebaut von GitHub
+(`ghcr.io/seals187/where2go-web`, `ghcr.io/seals187/where2go-valhalla`), nur für **amd64**.
 
 ```sh
 git clone https://github.com/seals187/where2Go.git
 cd where2Go
 cp .env.example .env
 
+# Images von GitHub laden (Version aus docker-compose.yml)
+docker compose --profile build pull
+
 # Einmalig: Kartendaten der ganzen Schweiz und Höhendaten laden, Routing-Kacheln bauen
 docker compose --profile build run --rm builder
 
 # Starten
-docker compose up -d --build
+docker compose up -d
 ```
 
 Danach läuft where2Go unter **http://localhost:8080**. Beim ersten Öffnen zeigt die Karte das
@@ -57,7 +61,7 @@ nötig ist.
 | `W2G_VALHALLA_THREADS` | `4` | Gleichzeitige Berechnungen. Mehr Worker = mehr RAM, Abfragen werden aber nie abgelehnt, sondern warten kurz |
 | `W2G_BUILD_THREADS` | alle CPUs | Threads beim Datenaufbau. Weniger Threads = weniger RAM, dafür länger |
 | `W2G_OSM_URL`, `W2G_POLY_URL` | planet.osm.ch | Quelle der Kartendaten und der Datengrenze |
-| `W2G_MOCK` | `0` | `1` = Frontend mit gespeicherten Beispielantworten, ohne Valhalla (nur zum Entwickeln) |
+| `W2G_VERSION` | Version der `docker-compose.yml` | Version der Images von GitHub, z. B. `0.0.2`. Nie «latest» |
 
 Die gleiche `docker-compose.yml` läuft lokal und im LXC; Unterschiede gehören nur in die `.env`.
 
@@ -168,8 +172,9 @@ Unter Windows (ohne bash):
    git clone https://github.com/seals187/where2Go.git /opt/where2Go
    cd /opt/where2Go
    cp .env.example .env        # bei 4 GB RAM: W2G_BUILD_THREADS=2 setzen
+   docker compose --profile build pull
    docker compose --profile build run --rm builder
-   docker compose up -d --build
+   docker compose up -d
    ```
 
    Die Container starten nach einem Neustart des LXC von selbst (`restart: unless-stopped`).
@@ -178,11 +183,13 @@ Unter Windows (ohne bash):
 
    ```sh
    cd /opt/where2Go
-   git pull
-   docker compose up -d --build
+   git pull                              # neue docker-compose.yml mit neuer Version
+   docker compose --profile build pull   # neue Images von GitHub
+   docker compose up -d
    ```
 
-   Die Kartendaten bleiben dabei im Volume. Zum Aktualisieren der Daten siehe oben.
+   Wer eine bestimmte Version will, setzt `W2G_VERSION` in der `.env`. Die Kartendaten bleiben
+   dabei im Volume. Zum Aktualisieren der Daten siehe oben.
 
 ## Gemessener Bedarf
 
@@ -242,8 +249,13 @@ In beiden Fällen bleibt Port 8080 im Router geschlossen.
 # Typprüfung und Unit-Tests (Node läuft nur im Container)
 docker build --target test ./web
 
-# Frontend ohne Valhalla mit Beispielantworten
-W2G_MOCK=1 docker compose up -d --build web
+# Images lokal bauen (gleiche Namen wie in docker-compose.yml, Version «dev»)
+docker build -t ghcr.io/seals187/where2go-web:dev ./web
+docker build -t ghcr.io/seals187/where2go-valhalla:dev ./valhalla
+W2G_VERSION=dev docker compose up -d --pull never
+
+# Frontend ohne Valhalla mit gespeicherten Beispielantworten
+docker build --build-arg W2G_MOCK=1 -t ghcr.io/seals187/where2go-web:dev ./web
 ```
 
 Die Tests decken u. a. den Link (Lesen, Schreiben, ungültige Werte), die Eingabegrenzen
@@ -253,6 +265,12 @@ echten gespeicherten Antworten von Valhalla und geo.admin.ch.
 
 GitHub Actions führt bei jedem Push die Tests aus, baut beide Images (amd64), prüft Compose-Datei,
 Caddyfile und Shell-Skripte und macht einen Rauchtest des Webservers.
+
+**Neue Version veröffentlichen**: Version in `web/package.json`, `web/package-lock.json` und
+`docker-compose.yml` (`W2G_VERSION:-…`, dreimal) erhöhen, Abschnitt in `CHANGELOG.md` ergänzen,
+committen und einen Tag pushen (`git tag -a v0.0.3 -m "where2Go 0.0.3" && git push origin v0.0.3`).
+Der Release-Workflow prüft, dass alles übereinstimmt, baut die Images, lädt sie nach ghcr.io
+und legt das Release an.
 
 ## Datenschutz
 

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.0.2 – 31.12.2026
+
+- Fertige Images auf GitHub: `ghcr.io/seals187/where2go-web` und
+  `ghcr.io/seals187/where2go-valhalla` (amd64), gebaut vom Release-Workflow
+- `docker-compose.yml` ohne `build`: zieht die Images in fester Version (`W2G_VERSION`)
+- `W2G_MOCK` entfällt in der `.env`; Beispieldaten nur noch beim lokalen Bauen
+
 ## 0.0.1 – 31.12.2026
 
 Erste Version.
