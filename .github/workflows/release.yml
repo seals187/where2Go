@@ -1,0 +1,36 @@
+# where2Go – Release erstellen, sobald ein Versions-Tag (v1.2.3) gepusht wird.
+# Text des Releases: der passende Abschnitt aus CHANGELOG.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: GitHub-Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version prüfen und Text aus CHANGELOG.md holen
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PKG=$(grep -m1 '"version"' web/package.json | cut -d'"' -f4)
+          test "$PKG" = "$VERSION" || { echo "web/package.json hat $PKG, Tag ist $VERSION"; exit 1; }
+          awk -v v="$VERSION" '
+            /^## / { on = (index($0, "## " v " ") == 1 || $0 == "## " v) ; next }
+            on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "Kein Abschnitt ## $VERSION in CHANGELOG.md"; exit 1; }
+          cat notes.md
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "where2Go $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
