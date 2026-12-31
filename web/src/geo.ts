@@ -119,3 +119,41 @@ export function touchesBoundary(g: AreaGeometry, boundary: AreaGeometry, toleran
   }
   return false;
 }
+
+export type LabelDirection = 'south' | 'northeast' | 'east';
+
+/** Rechteck [West, Süd, Ost, Nord] in Grad. */
+export type Bounds = [number, number, number, number];
+
+/**
+ * Punkt für die Beschriftung einer Fläche: der äusserste Punkt der grössten Teilfläche in der
+ * gewünschten Richtung. Mit bounds zählen nur Punkte im sichtbaren Ausschnitt; liegt keiner
+ * darin, wird der ganze Rand genommen.
+ */
+export function labelAnchor(g: AreaGeometry, dir: LabelDirection, bounds?: Bounds): Position | null {
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  let outer: Ring | null = null;
+  let best = -1;
+  for (const poly of polys) {
+    const a = poly[0] ? Math.abs(ringArea(poly[0])) : 0;
+    if (a > best) {
+      best = a;
+      outer = poly[0];
+    }
+  }
+  if (!outer || outer.length === 0) return null;
+  const k = Math.cos((outer[0][1] * Math.PI) / 180); // Längengrade auf gleiche Länge wie Breite
+  const score = ([lon, lat]: Position) =>
+    dir === 'south' ? -lat : dir === 'east' ? lon * k : lon * k + lat;
+  const inside = ([lon, lat]: Position) =>
+    !bounds || (lon >= bounds[0] && lat >= bounds[1] && lon <= bounds[2] && lat <= bounds[3]);
+  const pick = (filter: boolean): Position | null => {
+    let top: Position | null = null;
+    for (const pt of outer!) {
+      if (filter && !inside(pt)) continue;
+      if (!top || score(pt) > score(top)) top = pt;
+    }
+    return top;
+  };
+  return pick(true) ?? pick(false);
+}

@@ -12,6 +12,8 @@ services:
         W2G_MOCK: ${W2G_MOCK:-0}
     image: where2go-web:local
     restart: unless-stopped
+    environment:
+      W2G_MAX_MINUTES: ${W2G_MAX_MINUTES:-240}
     ports:
       - "${W2G_BIND:-0.0.0.0}:${W2G_PORT:-8080}:8080"
     volumes:
@@ -30,6 +32,9 @@ services:
     image: where2go-valhalla:local
     restart: unless-stopped
     user: "10001:10001"
+    environment:
+      W2G_VALHALLA_THREADS: ${W2G_VALHALLA_THREADS:-4}
+      W2G_MAX_MINUTES: ${W2G_MAX_MINUTES:-240}
     volumes:
       - w2g-data:/data:ro
     cap_drop: [ALL]

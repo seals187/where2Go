@@ -17,6 +17,10 @@ POLY_URL=${W2G_POLY_URL:-https://planet.osm.ch/switzerland-padded.poly}
 KEEP_BUILDS=${W2G_KEEP_BUILDS:-2}
 # Threads beim Kachelbau (weniger Threads = weniger RAM). Standard: alle CPU-Threads.
 BUILD_THREADS=${W2G_BUILD_THREADS:-$(nproc)}
+# osmium: Warteschlangen klein halten. Ohne Grenze wachsen sie beim Lesen der ganzen
+# Schweiz auf mehrere GB an (in einem 4-GB-Container abgebrochen); so reichen < 2 GB.
+export OSMIUM_POOL_THREADS=$(( BUILD_THREADS < 4 ? BUILD_THREADS : 4 ))
+export OSMIUM_MAX_INPUT_QUEUE_SIZE=4 OSMIUM_MAX_OSMDATA_QUEUE_SIZE=4 OSMIUM_MAX_OUTPUT_QUEUE_SIZE=4
 SRC="$DATA/src"
 ELEV="$DATA/elevation"
 STAMP=$(date -u +%Y%m%d-%H%M%S)
@@ -117,7 +121,7 @@ make_config() { # verzeichnis
     --mjolnir-timezone "$1/timezones.sqlite" \
     --additional-data-elevation "$ELEV/" \
     --service-limits-isochrone-max-contours 1 \
-    --service-limits-isochrone-max-time-contour 120 \
+    --service-limits-isochrone-max-time-contour 480 \
     --service-limits-isochrone-max-locations 1 \
     --mjolnir-concurrency "$BUILD_THREADS" \
     --logging-color False

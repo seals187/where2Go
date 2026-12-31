@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaKm2, formatArea, pointInArea, touchesBoundary, type AreaGeometry } from '../src/geo';
+import { areaKm2, formatArea, labelAnchor, pointInArea, touchesBoundary, type AreaGeometry } from '../src/geo';
 import { LruCache } from '../src/isochrone';
 
 /** Quadrat von ca. 1 km × 1 km bei Langnau */
@@ -55,5 +55,23 @@ describe('Fläche und Datengrenze', () => {
     expect(c.get('b')).toBeUndefined();
     expect(c.get('a')).toBe(1);
     expect(c.size).toBe(2);
+  });
+});
+
+describe('Beschriftung der Flächen', () => {
+  // Quadrat 7..8 / 46..47 und eine kleine Insel weiter östlich
+  const square: [number, number][] = [[7, 46], [8, 46], [8, 47], [7, 47], [7, 46]];
+  const island: [number, number][] = [[9, 46], [9.01, 46], [9.01, 46.01], [9, 46]];
+  const g = { type: 'MultiPolygon' as const, coordinates: [[island], [square]] };
+
+  it('Richtung an der grössten Teilfläche', () => {
+    expect(labelAnchor(g, 'south')?.[1]).toBe(46);
+    expect(labelAnchor(g, 'east')?.[0]).toBe(8);
+    expect(labelAnchor(g, 'northeast')).toEqual([8, 47]);
+  });
+
+  it('nur Punkte im sichtbaren Ausschnitt, sonst der ganze Rand', () => {
+    expect(labelAnchor(g, 'east', [6.5, 45.5, 7.5, 47.5])?.[0]).toBe(7);
+    expect(labelAnchor(g, 'east', [0, 0, 1, 1])?.[0]).toBe(8);
   });
 });

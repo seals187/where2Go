@@ -45,13 +45,15 @@
           <label for="time" class="lbl">Reisezeit</label>
           <output id="time-out" for="time" class="time-val">30 min</output>
         </div>
-        <input id="time" type="range" min="5" max="120" step="5" value="30" />
-        <div class="row-between small muted" aria-hidden="true"><span>5 min</span><span>120 min</span></div>
+        <input id="time" type="range" min="15" max="240" step="15" value="30" />
+        <div class="row-between small muted" aria-hidden="true"><span>15 min</span><span id="time-max">240 min</span></div>
         <div class="quick" role="group" aria-label="Schnellwahl Reisezeit">
           <button type="button" data-min="15">15</button>
           <button type="button" data-min="30">30</button>
           <button type="button" data-min="60">60</button>
           <button type="button" data-min="120">120</button>
+          <button type="button" data-min="240">240</button>
+          <button type="button" data-min="480">480</button>
         </div>
       </div>
 

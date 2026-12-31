@@ -12,7 +12,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { FeatureCollection, Geometry } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { DEFAULT_ZOOM, MODES_DRAW_ORDER, STYLE_URL, modeById, type ModeId } from './config';
-import type { AreaGeometry } from './geo';
+import { labelAnchor, type AreaGeometry, type Bounds, type LabelDirection } from './geo';
 import type { LatLon } from './hash';
 
 setWorkerUrl(workerUrl);
@@ -38,9 +38,13 @@ const MSG_NO_STYLE =
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
+/** Wo die Beschriftung an der Fläche steht (wie im Entwurf): Fuss unter dem Pin, Velo nordöstlich, Auto östlich. */
+const LABEL_DIR: Record<ModeId, LabelDirection> = { fuss: 'south', velo: 'northeast', auto: 'east' };
+
 export class MapView {
   readonly map: MlMap;
   private marker: Marker;
+  private labels = new Map<ModeId, { marker: Marker; geometry: AreaGeometry | null; visible: boolean }>();
   readonly ready: Promise<void>;
 
   constructor(container: HTMLElement, start: LatLon, onPick: (p: LatLon) => void) {
@@ -86,6 +90,21 @@ export class MapView {
       onPick({ lat: ll.lat, lon: ll.lng });
     });
     this.map.on('click', (e) => onPick({ lat: e.lngLat.lat, lon: e.lngLat.lng }));
+
+    // Beschriftungen der Flächen: farbige Schilder, nicht anklickbar (Klicks gehen an die Karte).
+    for (const id of MODES_DRAW_ORDER) {
+      const mode = modeById(id);
+      const el = document.createElement('div');
+      el.className = `area-label area-label-${id}`;
+      el.style.setProperty('--c', mode.color);
+      el.textContent = mode.label;
+      el.setAttribute('aria-hidden', 'true');
+      const marker = new Marker({ element: el, anchor: id === 'fuss' ? 'top' : 'center', offset: id === 'fuss' ? [0, 6] : [0, 0] });
+      this.labels.set(id, { marker, geometry: null, visible: true });
+    }
+    this.map.on('moveend', () => {
+      for (const id of this.labels.keys()) this.placeLabel(id);
+    });
 
     this.ready = new Promise((resolve) => {
       this.map.on('load', () => {
@@ -134,15 +153,37 @@ export class MapView {
     }
   }
 
+  /** Sichtbarer Kartenausschnitt ohne Rand und ohne das Bedienfeld links (Desktop). */
+  private visibleBounds(): Bounds {
+    const c = this.map.getContainer();
+    const w = c.clientWidth;
+    const h = c.clientHeight;
+    const left = w > 700 ? 380 : 50;
+    const sw = this.map.unproject([Math.min(left, w / 2), h - 40]);
+    const ne = this.map.unproject([w - 60, 40]);
+    return [sw.lng, sw.lat, ne.lng, ne.lat];
+  }
+
+  private placeLabel(id: ModeId): void {
+    const l = this.labels.get(id)!;
+    const pos = l.geometry && l.visible ? labelAnchor(l.geometry, LABEL_DIR[id], this.visibleBounds()) : null;
+    if (pos) l.marker.setLngLat(pos).addTo(this.map);
+    else l.marker.remove();
+  }
+
   setArea(id: ModeId, geometry: AreaGeometry | null): void {
     const src = this.map.getSource(`iso-${id}`) as GeoJSONSource | undefined;
     if (!src) return;
     src.setData(
       geometry ? { type: 'Feature', properties: {}, geometry: geometry as Geometry } : EMPTY,
     );
+    this.labels.get(id)!.geometry = geometry;
+    this.placeLabel(id);
   }
 
   setVisible(id: ModeId, visible: boolean): void {
+    this.labels.get(id)!.visible = visible;
+    this.placeLabel(id);
     for (const suffix of ['fill', 'line']) {
       const layer = `iso-${id}-${suffix}`;
       if (this.map.getLayer(layer)) {

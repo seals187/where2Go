@@ -4,7 +4,8 @@ import {
   GENERALIZE_M,
   MAX_HIKING_DIFFICULTY,
   SEARCH_CUTOFF_M,
-  TIME_MAX,
+  TIME_MAX_DEFAULT,
+  TIME_MAX_LIMIT,
   TIME_MIN,
   TIME_STEP,
   type Mode,
@@ -14,11 +15,28 @@ import type { LatLon } from './hash';
 /** Grösste erlaubte Anfrage in Bytes. Muss zum Caddy-Limit passen (2 KB). */
 export const MAX_REQUEST_BYTES = 2048;
 
-/** Auf 5er-Schritte runden und auf 5..120 begrenzen. */
+let timeMax = TIME_MAX_DEFAULT;
+
+/** Aktuelle Obergrenze der Reisezeit (Minuten). */
+export const getTimeMax = (): number => timeMax;
+
+/**
+ * Obergrenze aus der Server-Einstellung übernehmen: auf Viertelstunden abgerundet, 15..480.
+ * Ungültige Werte ergeben die Vorgabe (240).
+ */
+export function setTimeMax(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number.NaN;
+  timeMax = Number.isFinite(n)
+    ? Math.min(TIME_MAX_LIMIT, Math.max(TIME_MIN, Math.floor(n / TIME_STEP) * TIME_STEP))
+    : TIME_MAX_DEFAULT;
+  return timeMax;
+}
+
+/** Auf Viertelstunden runden und auf 15..Obergrenze begrenzen. */
 export function clampTime(minutes: number): number {
   if (!Number.isFinite(minutes)) return TIME_MIN;
   const snapped = Math.round(minutes / TIME_STEP) * TIME_STEP;
-  return Math.min(TIME_MAX, Math.max(TIME_MIN, snapped));
+  return Math.min(timeMax, Math.max(TIME_MIN, snapped));
 }
 
 export interface IsochroneRequest {
@@ -52,7 +70,7 @@ export function buildIsochroneRequest(
   if (
     !Number.isInteger(minutes) ||
     minutes < TIME_MIN ||
-    minutes > TIME_MAX ||
+    minutes > timeMax ||
     minutes % TIME_STEP !== 0
   ) {
     throw new InvalidRequestError('Ungültige Reisezeit');

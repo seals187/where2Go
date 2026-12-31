@@ -2,7 +2,7 @@
  * Teilbarer Link: Startpunkt, Zeit und Einstellungen im URL-Hash.
  * Format: #p=46.94104,7.78409&t=30&m=fva&r=0
  *   p = Breite,Länge (5 Nachkommastellen ≈ 1 m)
- *   t = Minuten (5..120, 5er-Schritte)
+ *   t = Minuten (15..Obergrenze, Vorgabe 240, Schritte à 15)
  *   m = sichtbare Verkehrsmittel (f = zu Fuss, v = Velo, a = Auto)
  *   r = 1 → «Wer erreicht mich?»
  */

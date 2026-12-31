@@ -92,7 +92,7 @@ button { font: inherit; color: inherit; }
 /* Reisezeit */
 .time-val { font-weight: 700; font-size: 1.05rem; }
 #time { width: 100%; margin: 8px 0 2px; accent-color: #1f2328; height: 28px; cursor: pointer; }
-.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 8px; }
 .quick button {
   min-height: 36px; border: 1px solid #b8bfc6; border-radius: 8px; background: var(--bg); cursor: pointer;
 }
@@ -158,3 +158,19 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); font-size: 15px; line-height: 1.4;
 }
 @media (min-width: 701px) { .map-error { left: 352px; } }
+
+/* Beschriftung der Flächen auf der Karte (Farbe je Verkehrsmittel) */
+.area-label {
+  pointer-events: none;
+  padding: 3px 9px;
+  border: 1.5px solid #fff;
+  border-radius: 7px;
+  background: var(--c);
+  color: #fff;
+  font-size: 12.5px; font-weight: 650; line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.area-label-auto { z-index: 1; }
+.area-label-velo { z-index: 2; }
+.area-label-fuss { z-index: 3; }

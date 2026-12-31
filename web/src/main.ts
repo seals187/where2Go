@@ -1,11 +1,11 @@
 /** where2Go: verbindet Bedienfeld, Karte, Link und Abfragen. */
 import './styles.css';
-import { DATA_INFO_URL, MODES, type ModeId } from './config';
+import { CONFIG_URL, DATA_INFO_URL, MODES, type ModeId } from './config';
 import { globalMessage, IsochroneError, modeMessage, type ErrorKind } from './errors';
 import { pointInArea, touchesBoundary, type AreaGeometry } from './geo';
 import { parseHash, serializeHash, type AppState, type LatLon } from './hash';
 import { httpTransport, IsochroneClient, type Transport } from './isochrone';
-import { clampTime } from './limits';
+import { clampTime, getTimeMax, setTimeMax } from './limits';
 import { MapView, MSG_NO_WEBGL, showMapError } from './map';
 import { describePoint, formatCoords } from './reverse';
 import { ModeRows } from './panel';
@@ -25,7 +25,18 @@ async function loadBoundary(): Promise<AreaGeometry | null> {
   }
 }
 
+/** Einstellungen des Servers (aus der .env), zurzeit nur die Obergrenze der Reisezeit. */
+async function loadConfig(): Promise<void> {
+  try {
+    const res = await fetch(CONFIG_URL, { cache: 'no-cache' });
+    setTimeMax(res.ok ? ((await res.json()) as { maxMinutes?: unknown }).maxMinutes : undefined);
+  } catch {
+    setTimeMax(undefined);
+  }
+}
+
 async function main(): Promise<void> {
+  await loadConfig();
   let transport: Transport = httpTransport;
   if (import.meta.env.VITE_MOCK === '1') {
     transport = (await import('./mock/mockTransport')).mockTransport;
@@ -44,6 +55,10 @@ async function main(): Promise<void> {
   const timeOut = $<HTMLOutputElement>('time-out');
   const status = $('status');
   const quick = [...document.querySelectorAll<HTMLButtonElement>('.quick button')];
+  // Regler und Schnellwahl an die Obergrenze anpassen
+  time.max = String(getTimeMax());
+  $('time-max').textContent = `${getTimeMax()} min`;
+  for (const b of quick) b.hidden = Number(b.dataset.min) > getTimeMax();
   const dirOut = $<HTMLInputElement>('dir-out');
   const dirIn = $<HTMLInputElement>('dir-in');
 
@@ -168,7 +183,10 @@ async function main(): Promise<void> {
     searchInput.value = formatCoords(p);
     describePoint(p, c.signal)
       .then((text) => {
-        if (!c.signal.aborted && document.activeElement !== searchInput) searchInput.value = text;
+        if (!c.signal.aborted && document.activeElement !== searchInput) {
+          searchInput.value = text;
+          searchInput.title = text;
+        }
       })
       .catch(() => {});
   };
@@ -178,7 +196,10 @@ async function main(): Promise<void> {
     state.start = { lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5 };
     view.setStart(state.start, zoom);
     if (label === undefined) showAddress(state.start);
-    else addrCtrl?.abort();
+    else {
+      addrCtrl?.abort();
+      searchInput.title = label;
+    }
     void update();
   };
 

@@ -26,10 +26,11 @@ describe('Link im URL-Hash', () => {
     expect(parseHash('#p=46.123456789,7.987654321').start).toEqual({ lat: 46.12346, lon: 7.98765 });
   });
 
-  it('Zeit wird auf 5er-Schritte und 5..120 begrenzt', () => {
-    expect(parseHash('#t=33').minutes).toBe(35);
-    expect(parseHash('#t=0').minutes).toBe(5);
-    expect(parseHash('#t=999').minutes).toBe(120);
+  it('Zeit wird auf Viertelstunden und 15..Obergrenze (Vorgabe 240) begrenzt', () => {
+    expect(parseHash('#t=33').minutes).toBe(30);
+    expect(parseHash('#t=40').minutes).toBe(45);
+    expect(parseHash('#t=0').minutes).toBe(15);
+    expect(parseHash('#t=999').minutes).toBe(240);
     expect(parseHash('#t=-5').minutes).toBe(DEFAULT_TIME);
     expect(parseHash('#t=abc').minutes).toBe(DEFAULT_TIME);
   });
